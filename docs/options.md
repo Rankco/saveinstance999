@@ -76,10 +76,10 @@ See [Load streamed regions](./streaming).
 | `StreamingSlices` | `2` | Vertical layers per grid point. |
 | `StreamingPasses` | `1` | Repeat the sweep (1 to 3). |
 | `StreamingPoints` | `false` | Your own list of `Vector3` points instead of a grid. |
-| `StreamingConcurrency` | `4` | Requests in flight (max 8). |
-| `StreamingTimeout` | `20` | Seconds per request. |
-| `StreamingChunkWait` | `6` | Seconds to wait for a region's parts to stop changing. |
-| `StreamingSettleTime` | `5` | Pause after the sweep for late arrivals. |
+| `StreamingConcurrency` | `6` | Requests in flight (max 8). |
+| `StreamingTimeout` | `12` | Seconds per request. |
+| `StreamingChunkWait` | `4` | Seconds to wait for a region's parts to stop changing. |
+| `StreamingSettleTime` | `3` | Pause after the sweep for late arrivals. |
 | `StreamingMaxTime` | automatic | Overall limit in seconds (max 3600). |
 
 ## Output and behavior
