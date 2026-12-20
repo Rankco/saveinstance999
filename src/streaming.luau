@@ -118,15 +118,19 @@ local function waitForRegion(point, radius, maxWait)
 	if last == nil then
 		return false
 	end
+	local empty = last == "0:0"
+	local minimumElapsed = empty and 0.5 or 0.75
+	local minimumStable = empty and 0.5 or 0.75
 	while os.clock() - started < maxWait do
-		task.wait(0.5)
+		task.wait(0.25)
 		local now = count()
 		if now == nil then
 			return false
 		elseif now ~= last then
 			last, stableSince = now, os.clock()
 		end
-		if os.clock() - started >= 1.5 and os.clock() - stableSince >= 1 then
+		local elapsed = os.clock() - started
+		if elapsed >= minimumElapsed and os.clock() - stableSince >= minimumStable then
 			return true
 		end
 	end
@@ -153,9 +157,9 @@ function Streaming.run(options, onProgress)
 
 	local points, spacing = plan.points, plan.spacing
 	local total = #points
-	local concurrency = math.floor(number(options.StreamingConcurrency, 4, 1, 8))
-	local timeout = number(options.StreamingTimeout, 20, 1, 60)
-	local chunkWait = number(options.StreamingChunkWait, 6, 1, 30)
+	local concurrency = math.floor(number(options.StreamingConcurrency, 6, 1, 8))
+	local timeout = number(options.StreamingTimeout, 12, 1, 60)
+	local chunkWait = number(options.StreamingChunkWait, 4, 1, 30)
 	local maxTime = number(options.StreamingMaxTime, math.ceil(total / concurrency) * (math.min(timeout, 8) + chunkWait) * 1.25, 10, 3600)
 	local started = os.clock()
 	local deadline = started + maxTime
@@ -221,7 +225,7 @@ function Streaming.run(options, onProgress)
 	end
 	onProgress(done, total, nil, done < total and "time limit reached" or nil)
 
-	local settle = number(options.StreamingSettleTime, 5, 0, 60)
+	local settle = number(options.StreamingSettleTime, 3, 0, 60)
 	if settle > 0 then
 		onProgress(done, total, nil, "letting late regions arrive")
 		task.wait(settle)
