@@ -22,7 +22,7 @@ Your character does not move. If the game does not use streaming, the option doe
 
 1. A grid of points covers `StreamingAreaSize` around `StreamingCenter` (your character by default), `StreamingRadius` studs apart, at `StreamingSlices` heights.
 2. Up to `StreamingConcurrency` points are requested at once with `Player:RequestStreamAroundAsync`. A request that hangs past `StreamingTimeout` is abandoned (on empty or ocean regions it can hang longer than its own timeout). Duplicate points and multiple-pass points that map to the same location are skipped.
-3. After each request, the region's anchored and unanchored BasePart count is watched until it stops changing, for up to `StreamingChunkWait` seconds.
+3. After each request, the region's anchored and unanchored BasePart count is watched until it stops changing, for up to `StreamingChunkWait` seconds. Empty regions settle after a short stability check; regions with parts wait for a longer stability window.
 4. When the grid is done, or `StreamingMaxTime` runs out, the save waits `StreamingSettleTime` seconds for late arrivals.
 
 While the sweep and the save run, `Workspace.StreamOutBehavior` is set to `LowMemory` so the client keeps what it loaded; it is restored afterwards. Terrain is read when the file is written, after the sweep.
