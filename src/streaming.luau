@@ -118,9 +118,6 @@ local function waitForRegion(point, radius, maxWait)
 	if last == nil then
 		return false
 	end
-	local empty = last == "0:0"
-	local minimumElapsed = empty and 0.5 or 0.75
-	local minimumStable = empty and 0.5 or 0.75
 	while os.clock() - started < maxWait do
 		task.wait(0.25)
 		local now = count()
@@ -130,6 +127,9 @@ local function waitForRegion(point, radius, maxWait)
 			last, stableSince = now, os.clock()
 		end
 		local elapsed = os.clock() - started
+		local empty = last == "0:0"
+	local minimumElapsed = empty and 0.5 or 0.75
+	local minimumStable = empty and 0.5 or 0.75
 		if elapsed >= minimumElapsed and os.clock() - stableSince >= minimumStable then
 			return true
 		end
