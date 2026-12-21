@@ -184,7 +184,7 @@ function Streaming.run(options, onProgress)
 	end
 	onProgress(done, total, nil, done < total and "time limit reached" or nil)
 
-	local settle = number(options.StreamingSettleTime, 2, 0, 60)
+	local settle = number(options.StreamingSettleTime, 3, 0, 60)
 	if settle > 0 then
 		onProgress(done, total, nil, "letting late regions arrive")
 		task.wait(settle)
