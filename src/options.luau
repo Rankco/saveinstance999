@@ -61,10 +61,10 @@ local SPECS = {
 	{ "StreamingSlices", 2 }, -- vertical layers per grid point
 	{ "StreamingPasses", 1 },
 	{ "StreamingPoints", false }, -- explicit { Vector3 } list instead of a grid
-	{ "StreamingConcurrency", 16 },
-	{ "StreamingTimeout", 6 }, -- seconds per request
-	{ "StreamingChunkWait", 2 }, -- seconds to wait for a region to settle
-	{ "StreamingSettleTime", 2 }, -- pause after the sweep for late arrivals
+	{ "StreamingConcurrency", 6 },
+	{ "StreamingTimeout", 12 }, -- seconds per request
+	{ "StreamingChunkWait", 4 }, -- seconds to wait for a region to settle
+	{ "StreamingSettleTime", 3 }, -- pause after the sweep for late arrivals
 	{ "StreamingMaxTime", false }, -- overall limit in seconds; false = derived from the grid
 	{ "YieldBudget", 8 }, -- milliseconds of work per frame
 }
