@@ -1560,10 +1560,10 @@ local SPECS = {
 	{ "StreamingSlices", 2 }, -- vertical layers per grid point
 	{ "StreamingPasses", 1 },
 	{ "StreamingPoints", false }, -- explicit { Vector3 } list instead of a grid
-	{ "StreamingConcurrency", 4 },
-	{ "StreamingTimeout", 20 }, -- seconds per request
-	{ "StreamingChunkWait", 6 }, -- seconds to wait for a region to settle
-	{ "StreamingSettleTime", 5 }, -- pause after the sweep for late arrivals
+	{ "StreamingConcurrency", 6 },
+	{ "StreamingTimeout", 12 }, -- seconds per request
+	{ "StreamingChunkWait", 4 }, -- seconds to wait for a region to settle
+	{ "StreamingSettleTime", 3 }, -- pause after the sweep for late arrivals
 	{ "StreamingMaxTime", false }, -- overall limit in seconds; false = derived from the grid
 	{ "YieldBudget", 8 }, -- milliseconds of work per frame
 }
@@ -4224,7 +4224,7 @@ function Streaming.run(options, onProgress)
 
 	local points, spacing = plan.points, plan.spacing
 	local total = #points
-	local concurrency = math.floor(number(options.StreamingConcurrency, 4, 1, 8))
+	local concurrency = math.floor(number(options.StreamingConcurrency, 6, 1, 8))
 	local timeout = number(options.StreamingTimeout, 20, 1, 60)
 	local chunkWait = number(options.StreamingChunkWait, 6, 1, 30)
 	local maxTime = number(options.StreamingMaxTime, math.ceil(total / concurrency) * (math.min(timeout, 8) + chunkWait) * 1.25, 10, 3600)
