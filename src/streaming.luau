@@ -96,47 +96,6 @@ function Streaming.plan(options, player)
 	return { points = points, spacing = spacing, center = center }
 end
 
--- Counts topological part state near a point until it stops changing.
-local function waitForRegion(point, radius, maxWait)
-	local function count()
-		local ok, parts = pcall(workspace.GetPartBoundsInRadius, workspace, point, radius)
-		if not ok or not parts then
-			return nil
-		end
-		local anchored, unanchored = 0, 0
-		for _, part in parts do
-			if part.Anchored then
-				anchored += 1
-			else
-				unanchored += 1
-			end
-		end
-		return anchored .. ":" .. unanchored
-	end
-	local started = os.clock()
-	local last, stableSince = count(), os.clock()
-	if last == nil then
-		return false
-	end
-	while os.clock() - started < maxWait do
-		task.wait(0.25)
-		local now = count()
-		if now == nil then
-			return false
-		elseif now ~= last then
-			last, stableSince = now, os.clock()
-		end
-		local elapsed = os.clock() - started
-		local empty = last == "0:0"
-	local minimumElapsed = empty and 0.5 or 0.75
-	local minimumStable = empty and 0.5 or 0.75
-		if elapsed >= minimumElapsed and os.clock() - stableSince >= minimumStable then
-			return true
-		end
-	end
-	return false
-end
-
 -- Runs the sweep. Returns ok, summary, restore() (call restore after the save).
 function Streaming.run(options, onProgress)
 	local noop = function() end
@@ -157,20 +116,22 @@ function Streaming.run(options, onProgress)
 
 	local points, spacing = plan.points, plan.spacing
 	local total = #points
-	local concurrency = math.floor(number(options.StreamingConcurrency, 6, 1, 8))
-	local timeout = number(options.StreamingTimeout, 12, 1, 60)
-	local chunkWait = number(options.StreamingChunkWait, 4, 1, 30)
-	local maxTime = number(options.StreamingMaxTime, math.ceil(total / concurrency) * (math.min(timeout, 8) + chunkWait) * 1.25, 10, 3600)
+	local concurrency = math.floor(number(options.StreamingConcurrency, 16, 1, 16))
+	local timeout = number(options.StreamingTimeout, 6, 1, 60)
+	local maxTime = number(options.StreamingMaxTime, math.ceil(total / concurrency) * math.min(timeout, 8) * 1.25, 10, 3600)
 	local started = os.clock()
 	local deadline = started + maxTime
 
-	-- Keep streamed content resident: Opportunistic stream-out evicts regions behind the sweep.
+	-- Keep streamed content resident while the sweep and save run.
 	local restore = noop
 	if Env.gethiddenproperty and Env.sethiddenproperty then
 		local ok, previous = pcall(Env.gethiddenproperty, workspace, "StreamOutBehavior")
-		if ok and typeof(previous) == "EnumItem" and pcall(Env.sethiddenproperty, workspace, "StreamOutBehavior", Enum.StreamOutBehavior.LowMemory) then
-			restore = function()
-				pcall(Env.sethiddenproperty, workspace, "StreamOutBehavior", previous)
+		if ok and typeof(previous) == "EnumItem" then
+			local preserve = Enum.StreamOutBehavior.None
+			if pcall(Env.sethiddenproperty, workspace, "StreamOutBehavior", preserve) then
+				restore = function()
+					pcall(Env.sethiddenproperty, workspace, "StreamOutBehavior", previous)
+				end
 			end
 		end
 	end
@@ -178,7 +139,7 @@ function Streaming.run(options, onProgress)
 	Log.info(string.format("streaming: %d requests around %s, %d at a time, up to %s", total,
 		tostring(plan.center or "custom points"), concurrency, Util.formatDuration(maxTime)))
 
-	local nextIndex, done, failed, unsettled, active = 0, 0, 0, 0, 0
+	local nextIndex, done, failed, active = 0, 0, 0, 0
 	local function request(point)
 		-- RequestStreamAroundAsync can hang past its own timeout on empty regions, so it runs
 		-- on a side thread that is abandoned when the deadline passes.
@@ -206,8 +167,6 @@ function Streaming.run(options, onProgress)
 				end
 				if not request(point) then
 					failed += 1
-				elseif not waitForRegion(point, spacing, math.min(chunkWait, math.max(0, deadline - os.clock()))) then
-					unsettled += 1
 				end
 				done += 1
 			end
@@ -225,15 +184,15 @@ function Streaming.run(options, onProgress)
 	end
 	onProgress(done, total, nil, done < total and "time limit reached" or nil)
 
-	local settle = number(options.StreamingSettleTime, 3, 0, 60)
+	local settle = number(options.StreamingSettleTime, 2, 0, 60)
 	if settle > 0 then
 		onProgress(done, total, nil, "letting late regions arrive")
 		task.wait(settle)
 	end
 
-	local complete = done == total and failed == 0 and unsettled == 0
-	local summary = string.format("%d/%d regions requested, %d failed, %d still loading, %s", done, total, failed,
-		unsettled, Util.formatDuration(os.clock() - started))
+	local complete = done == total and failed == 0
+	local summary = string.format("%d/%d regions requested, %d failed, %s", done, total, failed,
+		Util.formatDuration(os.clock() - started))
 	if done < total then
 		summary ..= " (time limit reached; raise StreamingMaxTime for a fuller save)"
 	end
