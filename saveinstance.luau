@@ -1560,10 +1560,10 @@ local SPECS = {
 	{ "StreamingSlices", 2 }, -- vertical layers per grid point
 	{ "StreamingPasses", 1 },
 	{ "StreamingPoints", false }, -- explicit { Vector3 } list instead of a grid
-	{ "StreamingConcurrency", 16 },
-	{ "StreamingTimeout", 6 }, -- seconds per request
-	{ "StreamingChunkWait", 2 }, -- seconds to wait for a region to settle
-	{ "StreamingSettleTime", 2 }, -- pause after the sweep for late arrivals
+	{ "StreamingConcurrency", 4 },
+	{ "StreamingTimeout", 20 }, -- seconds per request
+	{ "StreamingChunkWait", 6 }, -- seconds to wait for a region to settle
+	{ "StreamingSettleTime", 5 }, -- pause after the sweep for late arrivals
 	{ "StreamingMaxTime", false }, -- overall limit in seconds; false = derived from the grid
 	{ "YieldBudget", 8 }, -- milliseconds of work per frame
 }
@@ -4224,9 +4224,9 @@ function Streaming.run(options, onProgress)
 
 	local points, spacing = plan.points, plan.spacing
 	local total = #points
-	local concurrency = math.floor(number(options.StreamingConcurrency, 16, 1, 8))
-	local timeout = number(options.StreamingTimeout, 6, 1, 60)
-	local chunkWait = number(options.StreamingChunkWait, 2, 1, 30)
+	local concurrency = math.floor(number(options.StreamingConcurrency, 4, 1, 8))
+	local timeout = number(options.StreamingTimeout, 20, 1, 60)
+	local chunkWait = number(options.StreamingChunkWait, 6, 1, 30)
 	local maxTime = number(options.StreamingMaxTime, math.ceil(total / concurrency) * (math.min(timeout, 8) + chunkWait) * 1.25, 10, 3600)
 	local started = os.clock()
 	local deadline = started + maxTime
@@ -4292,7 +4292,7 @@ function Streaming.run(options, onProgress)
 	end
 	onProgress(done, total, nil, done < total and "time limit reached" or nil)
 
-	local settle = number(options.StreamingSettleTime, 2, 0, 60)
+	local settle = number(options.StreamingSettleTime, 5, 0, 60)
 	if settle > 0 then
 		onProgress(done, total, nil, "letting late regions arrive")
 		task.wait(settle)
